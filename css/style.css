@@ -441,3 +441,8 @@ body.handout .eyebrow { margin-bottom: 8px; }
   .ho-bar { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--card-line); border-radius: 14px; grid-template-columns: auto 1fr auto; }
   .ho-date { grid-column: auto; }
 }
+
+/* ---- 一覧の「メモ済」と、シート出力ボタン ---- */
+.memo-badge { margin-left: 8px; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; vertical-align: middle; color: #071226; background: var(--cyan); }
+.sheet-btn { flex: 1 1 100%; }
+@media (min-width: 700px) { .sheet-btn { flex: 0 0 auto; margin-left: auto; } }

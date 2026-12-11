@@ -40,6 +40,7 @@
         <button type="submit" class="btn small">検索</button>
         <button type="button" class="btn ghost small" id="clearBtn">条件をクリア</button>
         <button type="button" class="btn ghost small" id="reloadBtn">再読み込み</button>
+        <button type="button" class="btn small sheet-btn" id="sheetBtn">テーブルリーダー用シートを出力（A4・3名／枚）</button>
       </div>
     </form>
     <div class="list-head"><h2>ゲスト回答一覧</h2><span id="listInfo"></span></div>
@@ -69,24 +70,24 @@
         <h2 id="memoTitle">対応・戦略メモ</h2>
         <p class="memo-status" id="memoStatus"></p>
 
-        <!-- パソコン：入力して送信する -->
+        <!-- パソコン：入力して保存する -->
         <form class="memo-form" id="memoForm" autocomplete="off" novalidate>
           <div id="memoFields"></div>
-          <p class="note-small">この画面の回答内容、上のメモ、下の「つなぐ参加者」をすべてまとめて、運営担当の登録済みアドレスへ送ります。入力途中の内容は、送信するまでこのパソコンに一時保存されます。</p>
-          <!-- 下段：チェックした参加者と送信ボタン。記載欄が長くても常に見える -->
+          <p class="note-small">保存すると一覧に戻ります。保存した内容は、一覧の「テーブルリーダー用シートを出力」で印刷できます。入力途中の内容は、保存するまでこのパソコンに一時保存されます。</p>
+          <!-- 下段：チェックした参加者と保存ボタン。記載欄が長くても常に見える -->
           <div class="memo-foot">
             <div class="field" id="pickBox">
               <p class="field-label">つなぐ参加者 <span class="hint" id="pickCount"></span></p>
               <ul class="picks" id="pickList"></ul>
             </div>
             <p class="notice" id="memoError" role="alert" hidden></p>
-            <button type="submit" class="btn" id="memoSend">まとめをメールで送信する</button>
+            <button type="submit" class="btn" id="memoSend">保存して次の人の入力へ</button>
           </div>
         </form>
 
-        <!-- スマホ：送信済みのメモを読むだけ -->
+        <!-- スマホ：保存済みのメモを読むだけ -->
         <div class="memo-read" id="memoRead"></div>
-        <p class="memo-mobile-note">対応メモの入力と送信は、パソコンの画面でご利用ください。</p>
+        <p class="memo-mobile-note">対応メモの入力と保存は、パソコンの画面でご利用ください。</p>
       </aside>
     </div>
 

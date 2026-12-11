@@ -12,7 +12,7 @@
   /* URL の末尾に &id=回答ID が付いていれば、そのゲストの画面を直接開く */
   var directId = (/[#&]id=([0-9a-f-]{36})/.exec(location.hash || '') || [])[1] || '';
   var state = { items: [], matched: 0, guest: '', introducer: '', meeting: '', seq: 0, detail: null, scrollY: 0,
-    memoFields: [], memoMax: 2000, memoId: '', sending: false, saveTimer: 0, dirty: false,
+    memoFields: [], memoMax: 2000, memoId: '', sending: false, saveTimer: 0, dirty: false, meetings: [], reloadOnList: false,
     participants: [], partDate: '', picks: [] /* [{text, idx}]：idx は参加者一覧の行（一覧に無いものは -1） */ };
 
   function el(tag, cls, text) {
@@ -73,7 +73,8 @@
       $('statToday').textContent = r.today;
       state.matched = r.matched;
       r.items.forEach(function (it) { state.items.push(it); $('list').appendChild(row(it)); });
-      meetingOptions(r.meetings || []);
+      state.meetings = r.meetings || [];
+      meetingOptions(state.meetings);
       var filtered = state.guest || state.introducer || state.meeting;
       $('listInfo').textContent = (filtered ? '該当 ' + r.matched + ' 件' : '全 ' + r.total + ' 件') + '・新しい順' + (r.now ? '（' + r.now.slice(11) + ' 時点）' : '');
       $('moreBtn').hidden = state.items.length >= r.matched;
@@ -95,7 +96,9 @@
     var b = el('button', 'item');
     b.type = 'button';
     b.appendChild(el('time', '', minute(it.at)));
-    b.appendChild(el('span', 'name', it.guest + ' 様'));
+    var nameEl = el('span', 'name', it.guest + ' 様');
+    if (it.memoed) nameEl.appendChild(el('span', 'memo-badge', 'メモ済'));
+    b.appendChild(nameEl);
     b.appendChild(el('span', 'chev', '›'));
     b.appendChild(el('span', 'by', (it.meeting ? '定例会 ' + withDay(it.meeting) + '　' : '') + 'ご紹介：' + it.introducer + ' 様'));
     b.addEventListener('click', function () { open(it.id, true); });
@@ -275,7 +278,7 @@
   function pickChanged() {
     state.dirty = true;
     setError('memoError', '');
-    memoStatus('入力途中のメモがあります（未送信）。', true);
+    memoStatus('入力途中のメモがあります（未保存）。', true);
     renderPicks();
     syncChecks();
     clearTimeout(state.saveTimer);
@@ -376,7 +379,7 @@
       box.appendChild(w);
     });
 
-    /* スマホ用：送信済みのメモを読むだけの表示 */
+    /* スマホ用：保存済みのメモを読むだけの表示 */
     var read = $('memoRead');
     read.textContent = '';
     if (last) {
@@ -386,9 +389,9 @@
       });
       read.appendChild(el('p', 'sub-label', 'つなぐ参加者'));
       read.appendChild(el('p', (last.picks || []).length ? 'memo' : 'memo none', (last.picks || []).length ? last.picks.join('\n') : '選択なし'));
-    } else read.appendChild(el('p', 'memo none', 'まだ送信された対応メモはありません。'));
+    } else read.appendChild(el('p', 'memo none', 'まだ保存された対応メモはありません。'));
 
-    memoStatus(draft ? '入力途中のメモがあります（未送信）。' : last ? '前回 ' + minute(last.at) + ' に' + (last.mailed ? '送信済み' : '記録済み（メールは未送信）') + 'の内容を表示しています。' : 'まだ送信されていません。', !!draft);
+    memoStatus(draft ? '入力途中のメモがあります（未保存）。' : last ? '前回 ' + minute(last.at) + ' に保存した内容を表示しています。' : 'まだ保存されていません。', !!draft);
   }
   function memoStatus(text, warn) {
     var s = $('memoStatus');
@@ -401,40 +404,35 @@
     b.disabled = on;
     b.textContent = '';
     if (on) b.appendChild(el('span', 'spin'));
-    b.appendChild(document.createTextNode(on ? '送信しています…' : 'まとめをメールで送信する'));
+    b.appendChild(document.createTextNode(on ? '保存しています…' : '保存して次の人の入力へ'));
+  }
+  /* 保存して、選択画面（一覧）へ戻る。一覧は読み込み直して「メモ済」の印を更新する */
+  function finishToList(msg) {
+    toast(msg);
+    state.dirty = false;
+    state.reloadOnList = true;
+    back();
   }
   function memoSend(ev) {
     ev.preventDefault();
     if (state.sending || !state.detail) return;
     var v = memoRead();
     var picks = state.picks.map(function (x) { return x.text; });
-    if (!memoHasText(v) && !picks.length) { setError('memoError', '対応メモを入力するか、つなぐ参加者を選んでから送信してください。'); return; }
+    var id = state.detail.id, guest = state.detail.guest;
+    /* 何も入力していなければ、保存せずにそのまま一覧へ戻る */
+    if (!memoHasText(v) && !picks.length) { finishToList(guest + ' 様：入力がないため、保存せずに一覧へ戻りました。'); return; }
     setError('memoError', '');
     saveDraft();
-    var id = state.detail.id, guest = state.detail.guest;
     memoSending(true);
-    post({ action: 'adminSendMemo', id: id, memoId: state.memoId, memo: v, picks: picks }).then(function (r) {
+    post({ action: 'adminSaveMemo', id: id, memoId: state.memoId, memo: v, picks: picks }).then(function (r) {
       memoSending(false);
       if (!r.ok) {
         if (r.code === 'AUTH') return show('denied');
-        /* メモは残してあるので、そのまま送り直せる */
-        return setError('memoError', r.message || '送信できませんでした。もう一度お試しください。');
+        /* 入力は画面に残してあるので、そのまま保存し直せる */
+        return setError('memoError', r.message || '保存できませんでした。もう一度お試しください。');
       }
       try { localStorage.removeItem(DRAFT + id); } catch (e) { /* 何もしない */ }
-      if (state.detail && state.detail.id === id) state.dirty = false;
-      toast(guest + ' 様の対応メモをメールで送信しました。');
-      if (state.detail && state.detail.id === id) {
-        state.memoId = newId(); /* 書き直して送るときは別の記録になる */
-        memoStatus(minute(r.at) + ' に送信しました。', false);
-        var read = $('memoRead');
-        read.textContent = '';
-        state.memoFields.forEach(function (f) {
-          read.appendChild(el('p', 'sub-label', f.label));
-          read.appendChild(el('p', v[f.key].trim() ? 'memo' : 'memo none', v[f.key].trim() || '記載なし'));
-        });
-        read.appendChild(el('p', 'sub-label', 'つなぐ参加者'));
-        read.appendChild(el('p', picks.length ? 'memo' : 'memo none', picks.length ? picks.join('\n') : '選択なし'));
-      }
+      finishToList(guest + ' 様の対応メモを保存しました。次の方を選んでください。');
     });
   }
 
@@ -501,7 +499,7 @@
     state.seq++;
     show('listView');
     window.scrollTo(0, state.scrollY || 0);
-    if (!state.items.length) load(false); /* ゲストの画面を直接開いた場合は、ここで一覧を読む */
+    if (state.reloadOnList || !state.items.length) { state.reloadOnList = false; load(false); } /* 保存直後・直接開いた場合は一覧を読み込む */
   }
 
   /* ---------- 起動 ---------- */
@@ -524,6 +522,17 @@
     applySearch();
   });
   $('reloadBtn').addEventListener('click', function () { load(false); });
+  /* テーブルリーダー用シート：選んでいる定例会（未選択なら、今日以降でいちばん近い定例会）を別のタブで開く */
+  $('sheetBtn').addEventListener('click', function () {
+    var m = state.meeting;
+    if (!m && state.meetings.length) {
+      var d = new Date(), today = d.getFullYear() + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2);
+      var asc = state.meetings.slice().sort();
+      m = asc.filter(function (x) { return x >= today; })[0] || asc[asc.length - 1];
+    }
+    window.open('print.html#k=' + token + (m ? '&m=' + encodeURIComponent(m) : ''), '_blank', 'noopener');
+    toast(m ? withDay(m) + ' の定例会のシートを別のタブで開きました。' : 'シートを別のタブで開きました。');
+  });
   $('moreBtn').addEventListener('click', function () { load(true); });
   $('backBtn').addEventListener('click', back);
   $('backBtn2').addEventListener('click', back);
@@ -532,7 +541,7 @@
   $('memoForm').addEventListener('input', function () {
     state.dirty = true;
     setError('memoError', '');
-    memoStatus('入力途中のメモがあります（未送信）。', true);
+    memoStatus('入力途中のメモがあります（未保存）。', true);
     clearTimeout(state.saveTimer);
     state.saveTimer = setTimeout(saveDraft, 400);
   });

@@ -1,0 +1,89 @@
+/* テーブルリーダー用シート（A4 縦・1枚に3名）。画面ではA4の紙を並べて見せ、印刷ではそのまま紙にする。 */
+:root { --ink: #12161f; --sub: #566074; --navy: #14306b; --soft: #e9eef7; --rule: #c8cfdc; }
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0; background: #d9dfeb; color: var(--ink);
+  font-family: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+/* ---- 画面だけの操作部 ---- */
+.bar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 18px; background: #0b1b3c; color: #fff; font-size: 14px; }
+.bar[hidden] { display: none; }
+.bar-title { font-size: 16px; font-weight: 700; }
+.bar-title small { margin-left: 10px; font-size: 12px; font-weight: 400; color: #a9bcdc; }
+.bar-sel { display: flex; align-items: center; gap: 8px; }
+.bar select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid #5b74a8; background: #fff; color: #0b1b3c; }
+.bar-info { color: #cfe0ff; font-size: 13px; }
+.bar-btn { margin-left: auto; font: inherit; font-weight: 700; padding: 9px 22px; border: 0; border-radius: 9px; background: #8fd8ff; color: #04122b; cursor: pointer; }
+.bar-btn:disabled { opacity: 0.5; cursor: default; }
+.tip, .msg { margin: 10px auto 0; max-width: 210mm; padding: 0 4px; font-size: 12.5px; color: #3b475f; }
+.msg { color: #8a2b1b; font-weight: 700; }
+[hidden] { display: none !important; }
+
+/* ---- A4 の紙 ---- */
+.page {
+  position: relative; width: 210mm; height: 296.4mm; margin: 14px auto; padding: 8mm 9mm 10mm;
+  background: #fff; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); overflow: hidden;
+  box-shadow: 0 2px 14px rgba(20, 30, 60, 0.28); break-after: page; page-break-after: always;
+}
+.page-foot { position: absolute; left: 9mm; right: 9mm; bottom: 3.6mm; display: flex; justify-content: space-between; font-size: 6pt; color: #7a8497; }
+
+/* ---- 1名分の区画（高さ ≒ 93mm） ---- */
+.g { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 1.8mm 0 2mm; border-bottom: 0.3mm dashed #8a93a6; }
+.g:nth-child(3) { border-bottom: 0; }
+.g-head { display: flex; align-items: flex-end; gap: 3mm; padding-bottom: 1mm; border-bottom: 0.5mm solid var(--navy); }
+.g-no { flex: none; display: grid; place-items: center; min-width: 7mm; height: 7mm; padding: 0 1mm; border-radius: 1.6mm; background: var(--navy); color: #fff; font-size: 9.5pt; font-weight: 700; font-variant-numeric: tabular-nums; }
+.g-name { flex: 1 1 auto; min-width: 0; font-size: 15pt; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.g-name small { margin-left: 1mm; font-size: 9pt; font-weight: 400; }
+.g-meta { flex: 0 1 78mm; display: grid; gap: 0.2mm; font-size: 6.8pt; line-height: 1.3; color: var(--sub); text-align: right; overflow-wrap: anywhere; }
+.g-meta b { color: var(--ink); font-weight: 700; }
+.g-meta .hp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+.g-body { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; padding-top: 1.6mm; font-size: var(--fs, 7.8pt); line-height: 1.36; }
+.col { min-width: 0; }
+.col h3 { margin: 0 0 1mm; padding: 0.3mm 1.6mm; background: var(--soft); color: var(--navy); font-size: 0.86em; font-weight: 700; letter-spacing: 0.04em; }
+.it { display: flex; gap: 1.6mm; margin-bottom: 0.9mm; }
+.it b { flex: 0 0 14.5mm; color: var(--navy); font-size: 0.92em; font-weight: 700; }
+.it .v { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.it .nt { display: block; margin-top: 0.2mm; padding-left: 1.2mm; border-left: 0.5mm solid #aab4c8; color: #232a38; }
+.none { color: #9aa3b4; }
+
+.mf { margin-bottom: 0.9mm; }
+.mf b { display: block; color: var(--navy); font-size: 0.9em; font-weight: 700; }
+.mf p { margin: 0; min-height: 3.6mm; white-space: pre-wrap; overflow-wrap: anywhere; border-bottom: 0.2mm dotted #9aa3b4; }
+.pks { display: flex; flex-wrap: wrap; gap: 0.7mm 3mm; margin-top: 0.4mm; }
+.pk { display: inline-flex; align-items: baseline; gap: 1mm; white-space: nowrap; }
+.pk i { flex: none; width: 2.7mm; height: 2.7mm; border: 0.3mm solid #2b3244; border-radius: 0.4mm; transform: translateY(0.35mm); }
+.pks .none { font-size: 0.92em; }
+
+/* 手書き欄（罫線つき）。内容が長い区画では、文字を小さくしてもおさまらないときだけ低くする */
+.g-hw { position: relative; flex: 1 1 auto; min-height: 21mm; margin-top: 2mm; border: 0.3mm solid #6c7893; border-radius: 1mm; background: repeating-linear-gradient(to bottom, transparent 0, transparent 5.1mm, var(--rule) 5.1mm, var(--rule) 5.4mm); }
+.g-hw > span { position: absolute; top: -2.5mm; left: 2.5mm; padding: 0 1.2mm; background: #fff; font-size: 6.6pt; font-weight: 700; color: var(--navy); }
+.g.tight .g-hw { min-height: 9mm; background: repeating-linear-gradient(to bottom, transparent 0, transparent 4.9mm, var(--rule) 4.9mm, var(--rule) 5.2mm); }
+/* さらに詰める（余白を減らす） */
+.g.squeeze { padding: 0.8mm 0 1mm; }
+.g.squeeze .g-body { padding-top: 0.8mm; }
+.g.squeeze .g-hw { margin-top: 1mm; }
+/* 長い記載の省略（文字を小さくしてもおさまらないときだけ） */
+.g.clamp .it .nt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.g.clamp .mf p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.g.clamp::after, .g.cut::after { content: "※長い記載は省略しています（全文は管理画面で）"; position: absolute; right: 0; bottom: 0.3mm; background: #fff; padding: 0 1mm; color: #a33; font-size: 5.8pt; }
+
+/* 予備（空欄）の区画 */
+.g.blank .g-name { border-bottom: 0.2mm solid #6c7893; height: 7mm; }
+.g.blank .g-name small { display: none; }
+.g.blank .g-body { display: block; padding-top: 3mm; }
+.g.blank .g-hw { margin-top: 1mm; }
+.g.blank .g-meta { font-size: 6.6pt; }
+.g.blank .g-hw > span { content: ""; }
+
+@media (max-width: 900px) { .page { zoom: 0.46; margin: 8px auto; } }
+@media print {
+  body { background: #fff; }
+  .noprint { display: none !important; }
+  .page { margin: 0; box-shadow: none; zoom: 1; }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+}
