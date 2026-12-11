@@ -182,7 +182,7 @@
         (p.values.length ? p.values : ['（未回答）']).forEach(function (v) { ul.appendChild(el('li', '', v)); });
         sec.appendChild(ul);
       });
-      sec.appendChild(el('p', 'sub-label', '補足コメント'));
+      sec.appendChild(el('p', 'sub-label', a.noteLabel || '補足コメント'));
       sec.appendChild(el('p', a.note ? 'memo' : 'memo none', a.note || '記載なし'));
       grid.appendChild(sec);
     });
@@ -459,7 +459,7 @@
         if (p.label) L.push('〔' + p.label + '〕');
         (p.values.length ? p.values : ['（未回答）']).forEach(function (v) { L.push('・' + v); });
       });
-      L.push('補足：' + (a.note || '記載なし'));
+      L.push((a.noteLabel || '補足') + '：' + (a.note || '記載なし'));
       L.push('');
     });
     var v = memoRead();

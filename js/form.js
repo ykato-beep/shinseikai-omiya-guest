@@ -60,12 +60,13 @@
       });
       var f = el('div', 'field');
       f.id = 'wrap-' + q.noteKey;
-      var lab = el('label', 'field-label', '補足コメント ');
+      var lab = el('label', 'field-label', (q.noteLabel || '補足コメント') + ' ');
       lab.htmlFor = q.noteKey;
-      lab.appendChild(el('span', 'tag opt', '任意'));
+      lab.appendChild(el('span', q.noteRequired ? 'tag req' : 'tag opt', q.noteRequired ? '必須' : '任意'));
       f.appendChild(lab);
+      if (q.noteHint) f.appendChild(el('p', 'hint-line top', q.noteHint));
       var ta = document.createElement('textarea');
-      ta.id = q.noteKey; ta.name = q.noteKey; ta.rows = 3; ta.maxLength = 1000;
+      ta.id = q.noteKey; ta.name = q.noteKey; ta.rows = q.noteRows || 3; ta.maxLength = 1000;
       ta.placeholder = '入力例）' + q.example;
       f.appendChild(ta);
       var er2 = el('p', 'err'); er2.id = 'err-' + q.noteKey; er2.setAttribute('role', 'alert');
@@ -127,6 +128,7 @@
       if (p.type === 'single') { if (!d[p.key]) errs[p.key] = '1つ選択してください。'; }
       else if (!d[p.key].length) errs[p.key] = '1つ以上選択してください。ご存じない場合は「わからない」をお選びください。';
     });
+    Q.forEach(function (q) { if (q.noteRequired && !String(d[q.noteKey] || '').trim()) errs[q.noteKey] = '入力してください。'; });
     return errs;
   }
   function showErrors(errs) {
