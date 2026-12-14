@@ -450,3 +450,10 @@ body.handout .eyebrow { margin-bottom: 8px; }
 /* ---- 削除ボタン（取り違えを防ぐため、ほかのボタンと色を分ける） ---- */
 .btn.ghost.danger { color: #ffb4a8; border-color: rgba(255, 140, 120, 0.55); }
 .btn.ghost.danger:hover { background: var(--err-bg); }
+
+/* ---- 一覧の行ごとの削除ボタン ---- */
+.row-li { display: flex; gap: 8px; align-items: stretch; }
+.row-li .item { flex: 1 1 auto; min-width: 0; }
+.row-del { flex: 0 0 auto; min-width: 62px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; color: #ffb4a8; background: var(--card); border: 1px solid rgba(255, 140, 120, 0.55); border-radius: 14px; -webkit-tap-highlight-color: transparent; }
+.row-del:hover, .row-del:focus-visible { background: var(--err-bg); outline: none; }
+.row-del[disabled] { opacity: 0.4; cursor: default; }

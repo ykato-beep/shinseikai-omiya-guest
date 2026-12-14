@@ -92,7 +92,7 @@
     sel.value = state.meeting;
   }
   function row(it) {
-    var li = el('li');
+    var li = el('li', 'row-li');
     var b = el('button', 'item');
     b.type = 'button';
     b.appendChild(el('time', '', minute(it.at)));
@@ -103,6 +103,11 @@
     b.appendChild(el('span', 'by', (it.meeting ? '定例会 ' + withDay(it.meeting) + '　' : '') + 'ご紹介：' + it.introducer + ' 様'));
     b.addEventListener('click', function () { open(it.id, true); });
     li.appendChild(b);
+    var del = el('button', 'row-del', '削除');
+    del.type = 'button';
+    del.setAttribute('aria-label', it.guest + ' 様の回答を削除（' + minute(it.at) + ' 登録）');
+    del.addEventListener('click', function () { removeRow(it, del); });
+    li.appendChild(del);
     return li;
   }
 
@@ -465,6 +470,23 @@
       }
       try { localStorage.removeItem(DRAFT + id); } catch (e) { /* 何もしない */ }
       if (state.detail && state.detail.id === id) { finishToList(guest + ' 様の回答を削除しました。'); }
+    });
+  }
+
+  /* 一覧の行の「削除」。同じお名前が並ぶことがあるので、登録日時と紹介者も確認に出す */
+  function removeRow(it, button) {
+    if (!window.confirm(it.guest + ' 様の回答を削除します。\n\n登録日時：' + minute(it.at) + '\nご紹介：' + it.introducer + ' 様\n\n一覧とテーブルリーダー用シートから消えます。\n（スプレッドシートの「削除済み回答」タブには残ります）\n\n削除してよろしいですか？')) return;
+    button.disabled = true;
+    setError('listError', '');
+    post({ action: 'adminDelete', id: it.id }).then(function (r) {
+      if (!r.ok) {
+        if (r.code === 'AUTH') return show('denied');
+        button.disabled = false;
+        return setError('listError', r.message || '削除できませんでした。もう一度お試しください。');
+      }
+      try { localStorage.removeItem(DRAFT + it.id); } catch (e) { /* 何もしない */ }
+      toast(it.guest + ' 様の回答を削除しました。');
+      load(false);
     });
   }
 
