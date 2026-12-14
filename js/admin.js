@@ -117,6 +117,7 @@
     setError('detailError', '');
     $('detailLoading').hidden = false;
     $('copyBtn').disabled = true;
+    $('deleteBtn').disabled = true;
     show('detailView');
     nav(id);
     window.scrollTo(0, 0);
@@ -131,6 +132,7 @@
       }
       state.detail = r.detail;
       $('copyBtn').disabled = false;
+      $('deleteBtn').disabled = false;
       render(r.detail);
       memoSetup(r);
       $('meeting').hidden = false;
@@ -448,6 +450,24 @@
   }
   function fitSoon() { if (!fitQueued) { fitQueued = true; requestAnimationFrame(fitPanel); } }
 
+  /* ---------- ゲスト（回答）の削除 ---------- */
+  function removeGuest() {
+    if (!state.detail) return;
+    var id = state.detail.id, guest = state.detail.guest;
+    if (!window.confirm(guest + ' 様の回答を削除します。\n\n一覧とテーブルリーダー用シートから消えます。\n（スプレッドシートの「削除済み回答」タブには残ります）\n\n削除してよろしいですか？')) return;
+    $('deleteBtn').disabled = true;
+    setError('detailError', '');
+    post({ action: 'adminDelete', id: id }).then(function (r) {
+      if (!r.ok) {
+        if (r.code === 'AUTH') return show('denied');
+        $('deleteBtn').disabled = false;
+        return setError('detailError', r.message || '削除できませんでした。もう一度お試しください。');
+      }
+      try { localStorage.removeItem(DRAFT + id); } catch (e) { /* 何もしない */ }
+      if (state.detail && state.detail.id === id) { finishToList(guest + ' 様の回答を削除しました。'); }
+    });
+  }
+
   /* ---------- 全文コピー（回答＋入力中のメモ） ---------- */
   function asText(d) {
     var L = ['【真誓会大宮エリア ゲスト様事前ヒアリング】', 'ゲスト様：' + d.guest + ' 様', '会社HP・SNS：' + (d.link || '記載なし'), 'ご紹介者様：' + d.introducer + ' 様', '参加する定例会：' + (d.meeting ? withDay(d.meeting) : '記載なし'), '回答登録日時：' + minute(d.at), ''];
@@ -537,6 +557,7 @@
   $('backBtn').addEventListener('click', back);
   $('backBtn2').addEventListener('click', back);
   $('copyBtn').addEventListener('click', copy);
+  $('deleteBtn').addEventListener('click', removeGuest);
   $('memoForm').addEventListener('submit', memoSend);
   $('memoForm').addEventListener('input', function () {
     state.dirty = true;
